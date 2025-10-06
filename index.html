@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>2D Top Kaçış Oyunu</title>
+    <style>
+        body {
+            text-align: center;
+            font-family: Arial, sans-serif;
+            background-color: #222;
+            color: white;
+        }
+        canvas {
+            background-color: #333;
+            display: block;
+            margin: 20px auto;
+            border: 2px solid white;
+        }
+        #gameOver {
+            display: none;
+            margin-top: 20px;
+        }
+        #gameOver h2 {
+            color: red;
+        }
+        #retryBtn {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: yellow;
+            border: none;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        #retryBtn:hover {
+            background-color: orange;
+        }
+    </style>
+</head>
+<body>
+    <h1>2D Top Kaçış Oyunu</h1>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <p>Skor: <span id="score">0</span></p>
+
+    <div id="gameOver">
+        <h2>Kaybettin!</h2>
+        <button id="retryBtn">Tekrar Dene</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let topX = canvas.width / 2;
+        let topY = canvas.height - 30;
+        let topRadius = 15;
+        let topSpeed = 5;
+
+        let leftPressed = false;
+        let rightPressed = false;
+
+        let obstacleWidth = 50;
+        let obstacleHeight = 20;
+        let obstacles = [];
+        let score = 0;
+        let gameRunning = true;
+
+        const gameOverDiv = document.getElementById("gameOver");
+        const retryBtn = document.getElementById("retryBtn");
+
+        document.addEventListener("keydown", e => {
+            if(e.key === "ArrowLeft") leftPressed = true;
+            if(e.key === "ArrowRight") rightPressed = true;
+        });
+
+        document.addEventListener("keyup", e => {
+            if(e.key === "ArrowLeft") leftPressed = false;
+            if(e.key === "ArrowRight") rightPressed = false;
+        });
+
+        retryBtn.addEventListener("click", () => {
+            // Oyunu sıfırla
+            obstacles = [];
+            score = 0;
+            topX = canvas.width / 2;
+            gameRunning = true;
+            gameOverDiv.style.display = "none";
+            draw(); // oyunu tekrar başlat
+        });
+
+        function createObstacle() {
+            let x = Math.random() * (canvas.width - obstacleWidth);
+            obstacles.push({x: x, y: 0});
+        }
+
+        function drawTop() {
+            ctx.beginPath();
+            ctx.arc(topX, topY, topRadius, 0, Math.PI*2);
+            ctx.fillStyle = "yellow";
+            ctx.fill();
+            ctx.closePath();
+        }
+
+        function drawObstacles() {
+            ctx.fillStyle = "red";
+            obstacles.forEach(obs => {
+                ctx.fillRect(obs.x, obs.y, obstacleWidth, obstacleHeight);
+                obs.y += 3;
+            });
+        }
+
+        function checkCollision() {
+            for(let obs of obstacles){
+                if(topY - topRadius < obs.y + obstacleHeight &&
+                   topY + topRadius > obs.y &&
+                   topX + topRadius > obs.x &&
+                   topX - topRadius < obs.x + obstacleWidth){
+                       gameRunning = false;
+                       gameOverDiv.style.display = "block"; // Kaybettin göster
+                   }
+            }
+        }
+
+        function drawScore() {
+            document.getElementById("score").textContent = score;
+        }
+
+        function draw() {
+            if(!gameRunning) return; // oyun durdurulduysa çizme
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawTop();
+            drawObstacles();
+            checkCollision();
+            drawScore();
+
+            if(leftPressed && topX - topRadius > 0) topX -= topSpeed;
+            if(rightPressed && topX + topRadius < canvas.width) topX += topSpeed;
+
+            if(Math.random() < 0.02) {
+                createObstacle();
+                score++;
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        draw();
+    </script>
+</body>
+</html>
